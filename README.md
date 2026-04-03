@@ -64,6 +64,45 @@ Get 10% OFF GLM CODING PLAN：https://z.ai/subscribe?ic=8JVLJQFSKB
 - OpenAI-compatible upstream providers via config (e.g., OpenRouter)
 - Reusable Go SDK for embedding the proxy (see `docs/sdk-usage.md`)
 
+## System Requirements
+
+CLIProxyAPI is a **single, self-contained Go binary** with no mandatory external database or cache service. This makes it unusually lightweight compared to typical API-gateway stacks.
+
+### Minimum Requirements
+
+| Resource | Minimum | Notes |
+|----------|---------|-------|
+| CPU | 1 vCPU | Handles single-user / low-concurrency workloads |
+| Memory | 256 MB | Binary idle usage ~50–100 MB |
+| Disk | 2 GB | Binary + config + logs |
+
+### Recommended for Small/Personal Servers
+
+| Resource | Recommended | Notes |
+|----------|-------------|-------|
+| CPU | 2 vCPU | Comfortable for multi-user or multi-account polling |
+| Memory | 512 MB – 1 GB | Headroom for OS + Docker daemon |
+| Disk | 10 GB+ | Room for log rotation and future updates |
+
+### ✅ 2 vCPU · 2 GB RAM · 40 GB ESSD — Verdict: Fully Supported
+
+A configuration such as the **Alibaba Cloud ECS Economical e (2 vCPU / 2 GiB, 40 GiB ESSD Entry)** instance is well within the operating range of CLIProxyAPI:
+
+- **CPU**: 2 vCPU is more than sufficient. The proxy is primarily I/O-bound (network forwarding), so CPU is rarely the bottleneck.
+- **Memory**: 2 GB is generous for this binary. Docker overhead + the Go process typically stay well under 400 MB total, leaving over 1.5 GB free for the OS and any other lightweight services.
+- **Disk**: 40 GB ESSD greatly exceeds the space needed for the binary, configuration files, and logs. ESSD's low-latency I/O also benefits log writes and credential file access.
+
+### Deployment Tips for Low-Spec Servers
+
+1. **Use Docker Compose (recommended)** — the provided `docker-compose.yml` runs a single container with no sidecar databases. Pull and start with:
+   ```bash
+   docker compose up -d
+   ```
+2. **No external database required by default** — auth tokens are stored in flat files under `./auths/`. No PostgreSQL or Redis setup is needed.
+3. **Enable a swap file** (e.g., 512 MB) on 1 GB RAM machines as a safety net against transient memory spikes during OAuth flows.
+4. **Use log rotation** — the built-in [lumberjack](https://github.com/natefinch/lumberjack) logger keeps log files from growing unboundedly, but review `config.yaml` log settings to suit your disk budget.
+5. **Firewall** — expose only the ports you need (default `8317`). The management endpoints listen on localhost only by default, which is safe even on a public-facing VM.
+
 ## Getting Started
 
 CLIProxyAPI Guides: [https://help.router-for.me/](https://help.router-for.me/)
